@@ -27,11 +27,6 @@ jobs:
 
   macos:
     runs-on: macos-15
-    services:
-      valkey:
-        image: valkey/valkey:8
-        ports:
-          - 6379:6379
     env:
       VALKEY_HOSTNAME: localhost
     steps:
@@ -39,4 +34,17 @@ jobs:
       - uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: latest-stable
+      - name: Install and start Valkey
+        run: |
+          brew install valkey
+          brew services start valkey
+          for _ in $(seq 1 30); do
+            if nc -z localhost 6379; then
+              echo "Valkey is up"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Valkey did not start within 30s"
+          exit 1
       - run: swift test
